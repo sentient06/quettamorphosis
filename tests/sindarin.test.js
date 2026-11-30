@@ -126,6 +126,9 @@ describe('Sindarin rules', () => {
     const compound = sindarinRules['1593810649'].mechanic('abaninda', { morphemes: ['aba', 'nin', 'da'] });
     expect(compound.out).toEqual('abanenda');
     expect(compound.morphemes).toEqual(['aba', 'nen', 'da']);
+
+    // Bug-fixing:
+    expect(sindarinRules['1593810649'].mechanic('tawina').out).toBe('tawena');
   });
 
   it('00900 - voiced stops became spirants after vowels', () => {
