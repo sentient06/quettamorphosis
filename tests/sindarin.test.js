@@ -545,6 +545,11 @@ describe('Sindarin rules', () => {
     const compoundL = sindarinRules['4287595571'].mechanic('xlassbara', { morphemes: ['xlass', 'bara'] });
     expect(compoundL.out).toEqual('λassbara');
     expect(compoundL.morphemes).toEqual(['λass', 'bara']);
+
+    // Bug fixing:
+    const neoCompound = sindarinRules['4287595571'].mechanic('khīmanen', { morphemes: ['khīma', 'nen'] });
+    expect(neoCompound.out).toEqual('hīmanen');
+    expect(neoCompound.morphemes).toEqual(['hīma', 'nen']);
   });
 
   it('02800 - voiceless stops voiced after vowels', () => {

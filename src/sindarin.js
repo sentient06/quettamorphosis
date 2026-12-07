@@ -878,7 +878,8 @@ export const sindarinRules = {
       const initial2 = str.substring(0, 2).toLowerCase();
       let initialX = str.nth(0).toLowerCase();
       let result = str;
-      if (initial2 === 'kh') {
+      const isKh = initial2 === 'kh';
+      if (isKh) {
         result = result.replace('kh', 'x');
         initialX = 'x';
       }
@@ -894,7 +895,7 @@ export const sindarinRules = {
         }
         const finalResult = result.replace(initialX, 'h');
         const morphemes = (finalResult !== str && options.morphemes)
-          ? recalcMorphemes(finalResult, options.morphemes, [])
+          ? recalcMorphemes(finalResult, options.morphemes, isKh ? [0] : [])
           : (options.morphemes || [str]);
         return { in: str, out: finalResult, morphemes };
       }
