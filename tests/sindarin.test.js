@@ -405,6 +405,9 @@ describe('Sindarin rules', () => {
     const compound = sindarinRules['2740073851'].mechanic('taluroθa', { morphemes: ['tal', 'uro', 'θa'] });
     expect(compound.out).toEqual('taloroθa');
     expect(compound.morphemes).toEqual(['tal', 'oro', 'θa']);
+
+    // Part of a diphtong:
+    expect(sindarinRules['2740073851'].mechanic('kruimulo').out).toBe('kruimolo'); // Neologism
   });
 
   it('02000 - [nm], [ŋm] became [nw], [ŋw]', () => {

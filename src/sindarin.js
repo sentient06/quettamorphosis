@@ -588,24 +588,24 @@ export const sindarinRules = {
        */
 
       const allNuclei = syllableData.map((s) => s.nucleus);
+      // Count only standalone short [u] nuclei (ignore diphthongs like [ui] and long [ū])
       const uAmount = allNuclei.reduce((a, v) => (v === 'u' ? (a + 1) : a), 0);
 
       // There should be at least one syllable with a [u] as nucleus:
       if (uAmount === 0) return { in: str, out: str, morphemes: options.morphemes || [str] };
       // If there is 1 u nucleus:
       if (uAmount === 1) {
-        // If u followed by a consonant...
-        // If it's then followed by uwv, it is preserved:
-        if (/u[^u][uwv]/.test(str)) return { in: str, out: str, morphemes: options.morphemes || [str] }; // buð·vo
+        // If u (not part of [ui]) is followed by a consonant and then uwv, it is preserved:
+        if (/u(?!i)[^u][uwv]/.test(str)) return { in: str, out: str, morphemes: options.morphemes || [str] }; // buð·vo
         // If it's followed by mnŋ, it is preserved:
-        if (/u[mnŋ]/.test(str)) return { in: str, out: str, morphemes: options.morphemes || [str] };
+        if (/u(?!i)[mnŋ]/.test(str)) return { in: str, out: str, morphemes: options.morphemes || [str] };
 
         // If u is preceded by a vowel, it is preserved:
-        if (/[aeiou]u/.test(str)) return { in: str, out: str, morphemes: options.morphemes || [str] };
+        if (/[aeiou]u(?!i)/.test(str)) return { in: str, out: str, morphemes: options.morphemes || [str] };
 
         // But if there are more nuclei and they are not u, modify it:
         // if (allNuclei.length > uAmount) {
-          const result = str.replaceAll('u', 'o');
+          const result = str.replace(/u(?!i)/g, 'o');
           const morphemes = (result !== str && options.morphemes)
             ? recalcMorphemes(result, options.morphemes, [])
             : (options.morphemes || [str]);
