@@ -25,7 +25,7 @@ const PIPELINE = [
   { id: 'sindarin', name: 'Sindarin', acronym: 'S', rules: sindarinRules, hasSandhi: true },
 ];
 
-const logic = createPipelineLogic(PIPELINE, sindarinPostProcessingRules, sindarinPostProcessingRuleKeys);
+const logic = createPipelineLogic(PIPELINE, sindarinPostProcessingRules, sindarinPostProcessingRuleKeys, { defaultInputMode: 'literal' });
 
 // Re-export everything from the pipeline logic
 export const {

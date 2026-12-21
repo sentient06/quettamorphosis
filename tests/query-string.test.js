@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   decodeQueryString,
   encodeQueryString,
+  parseInputModeParam,
+  encodeInputModeParam,
   parseDisabledParam,
   encodeDisabledParam,
   encodeEnabledParam,
@@ -636,6 +638,33 @@ describe('Disabled rules query string', () => {
       const parsed = parseMorphemeBoundaries(encoded, sampleRuleIds);
       expect(parsed['70600889']).toEqual(new Set([1, 3]));
       expect(parsed['876455981']).toEqual(new Set([0]));
+    });
+  });
+
+  describe('Input mode parameter (?im=)', () => {
+    it('honours explicit literal and legacy modes', () => {
+      expect(parseInputModeParam('literal', { hasShareFlag: true, hasInputParam: true })).toBe('literal');
+      expect(parseInputModeParam('legacy', { hasShareFlag: true, hasInputParam: true })).toBe('legacy');
+    });
+
+    it('preserves old unversioned links as legacy when ?s or ?i is present without ?im', () => {
+      expect(parseInputModeParam(null, { hasShareFlag: true, hasInputParam: true })).toBe('legacy');
+      expect(parseInputModeParam(null, { hasShareFlag: false, hasInputParam: true })).toBe('legacy');
+      expect(parseInputModeParam(null, { hasShareFlag: true, hasInputParam: false })).toBe('legacy');
+    });
+
+    it('defaults fresh sessions without URL parameters to literal', () => {
+      expect(parseInputModeParam(null, { hasShareFlag: false, hasInputParam: false })).toBe('literal');
+      expect(parseInputModeParam(null)).toBe('literal');
+    });
+
+    it('encodes and round-trips both modes', () => {
+      const encLit = encodeInputModeParam('literal');
+      const encLeg = encodeInputModeParam('legacy');
+      expect(encLit).toBe('literal');
+      expect(encLeg).toBe('legacy');
+      expect(parseInputModeParam(encLit, { hasShareFlag: true, hasInputParam: true })).toBe('literal');
+      expect(parseInputModeParam(encLeg, { hasShareFlag: true, hasInputParam: true })).toBe('legacy');
     });
   });
 });

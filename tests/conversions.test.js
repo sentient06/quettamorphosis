@@ -58,6 +58,32 @@ describe('Conversion Rules', () => {
       expect(rule.mechanic('iTHil').out).toBe('iθil');
       expect(rule.mechanic('THorondor').out).toBe('θorondor');
     });
+
+    it('pre-digraphs-to-single: separates literal and legacy input modes', () => {
+      const rule = preProcessingRules['pre-digraphs-to-single'];
+
+      // Literal mode (default): j and y remain distinct across word and morphemes
+      const literal = rule.mechanic('ja+dy', { inputMode: 'literal' });
+      expect(literal.out).toBe('jady');
+      expect(literal.morphemes).toEqual(['ja', 'dy']);
+      expect(literal.morphemes.join('')).toBe(literal.out);
+      expect(rule.mechanic('Ya+dy').out).toBe('yady');
+      expect(rule.mechanic('ȳ').out).toBe('ȳ');
+      expect(rule.mechanic('y\u0304').out).toBe('ȳ');
+      expect(rule.mechanic('j̊a').out).toBe('ʝa');
+
+      // Legacy mode: plain y/Y → j while marked vowels (composed or decomposed) stay vocalic
+      const legacy = rule.mechanic('ja+dy', { inputMode: 'legacy' });
+      expect(legacy.out).toBe('jadj');
+      expect(legacy.morphemes).toEqual(['ja', 'dj']);
+      expect(legacy.morphemes.join('')).toBe(legacy.out);
+      expect(rule.mechanic('Yulma', { inputMode: 'legacy' }).out).toBe('julma');
+      expect(rule.mechanic('ȳ', { inputMode: 'legacy' }).out).toBe('ȳ');
+      expect(rule.mechanic('y\u0304', { inputMode: 'legacy' }).out).toBe('ȳ');
+      expect(rule.mechanic('y\u0301', { inputMode: 'legacy' }).out).toBe('ý');
+      expect(rule.mechanic('y\u0306', { inputMode: 'legacy' }).out).toBe('y\u0306');
+      expect(rule.mechanic('j̊a', { inputMode: 'legacy' }).out).toBe('ʝa');
+    });
   });
 
   describe('Inter-language Rules', () => {
@@ -104,6 +130,17 @@ describe('Conversion Rules', () => {
       // Test full word
       expect(rule.mechanic('iθil').out).toBe('ithil');
       expect(rule.mechanic('θorondor').out).toBe('thorondor');
+    });
+
+    it('post-single-to-digraphs: renders initial j as i while preserving initial y', () => {
+      const rule = postProcessingRules['post-single-to-digraphs'];
+
+      expect(rule.mechanic('ja').out).toBe('ia');
+      expect(rule.mechanic('ya').out).toBe('ya');
+      expect(rule.mechanic('ylv').out).toBe('ylf');
+      expect(rule.mechanic('yrx').out).toBe('yrch');
+      expect(rule.mechanic('ȳ').out).toBe('ŷ');
+      expect(rule.mechanic('jaja').out).toBe('iaya');
     });
   });
 

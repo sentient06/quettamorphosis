@@ -197,28 +197,28 @@ describe('Sindarin rules', () => {
       expect(sindarinRules['3958031275'].mechanic('atatia').out).toBe('etetia');
     });
     it('[ăCŭCi] > [eCyCi]', () => {
-      expect(sindarinRules['3958031275'].mechanic('andundi').out).toBe('endjndi'); // VCCVCCV
+      expect(sindarinRules['3958031275'].mechanic('andundi').out).toBe('endyndi'); // VCCVCCV
     });
     it('[ŏCi] > [œCi]', () => {
       expect(sindarinRules['3958031275'].mechanic('ronio').out).toBe('rœnio');
       expect(sindarinRules['3958031275'].mechanic('olia').out).toBe('œlia');
     });
     it('[ŏCŭCi] > [œCyCi]', () => {
-      expect(sindarinRules['3958031275'].mechanic('goluði').out).toBe('gœljði');
-      expect(sindarinRules['3958031275'].mechanic('θoluhi').out).toBe('θœljhi');
-      expect(sindarinRules['3958031275'].mechanic('oruti').out).toBe('œrjti');
+      expect(sindarinRules['3958031275'].mechanic('goluði').out).toBe('gœlyði');
+      expect(sindarinRules['3958031275'].mechanic('θoluhi').out).toBe('θœlyhi');
+      expect(sindarinRules['3958031275'].mechanic('oruti').out).toBe('œryti');
     });
     it('[ŏCŏCi] > [œCœCi]', () => {
       expect(sindarinRules['3958031275'].mechanic('doroni').out).toBe('dœrœni');
       expect(sindarinRules['3958031275'].mechanic('olohi').out).toBe('œlœhi');
     });
     it('[ŭCi] > [yCi]', () => {
-      expect(sindarinRules['3958031275'].mechanic('duri').out).toBe('djri');
-      expect(sindarinRules['3958031275'].mechanic('puti').out).toBe('pjti');
+      expect(sindarinRules['3958031275'].mechanic('duri').out).toBe('dyri');
+      expect(sindarinRules['3958031275'].mechanic('puti').out).toBe('pyti');
     });
     it('[ŭCCi] > [yCCi]', () => {
-      expect(sindarinRules['3958031275'].mechanic('dumbi').out).toBe('djmbi');
-      expect(sindarinRules['3958031275'].mechanic('ukli').out).toBe('jkli');
+      expect(sindarinRules['3958031275'].mechanic('dumbi').out).toBe('dymbi');
+      expect(sindarinRules['3958031275'].mechanic('ukli').out).toBe('ykli');
     });
     it('others', () => {
       expect(sindarinRules['3958031275'].mechanic('galatǭriɣer').out).toBe('galatǭriɣer');
@@ -242,8 +242,8 @@ describe('Sindarin rules', () => {
       expect(front('roumali')).toBe('roumeli');
       expect(front('xalatǭri')).toBe('xalatǭri');
       // Single inherited words front every vowel in the chain:
-      expect(front('tannakulli')).toBe('tennekjlli'); // S. Tengyl
-      expect(front('tainakulli')).toBe('tainekjlli');
+      expect(front('tannakulli')).toBe('tennekylli'); // S. Tengyl
+      expect(front('tainakulli')).toBe('tainekylli');
       expect(front('calatariɣell')).toBe('celeteriɣell');
     });
     describe('affected morphemes', () => {
@@ -258,8 +258,9 @@ describe('Sindarin rules', () => {
       it('late or remodelled compounds preserve deselected morphemes', () => {
         // S. Taengyl: tainakulli > tainakylli
         const taengyl = front('tainakulli', ['taina', 'kulli'], [false, true]);
-        expect(taengyl.out).toBe('tainakjlli');
-        expect(taengyl.morphemes).toEqual(['taina', 'kjlli']);
+        expect(taengyl.out).toBe('tainakylli');
+        expect(taengyl.morphemes).toEqual(['taina', 'kylli']);
+        expect(taengyl.morphemes.join('')).toBe(taengyl.out);
         // S. † Caladriel: calatariɣell > caladariɣell (no fronting)
         expect(front('calatariɣell', ['calata', 'riɣell'], [false, true]).out).toBe('calatariɣell');
         // S. rochbin, reformed from † rœchbin to match its singular rochben
@@ -744,13 +745,16 @@ describe('Sindarin rules', () => {
 
   it('03300 - final [-wi] became [-y]', () => {
     expect(sindarinRules['677308549'].mechanic('abc').out).toBe('abc');
-    expect(sindarinRules['677308549'].mechanic('herwi').out).toBe('herj');
-    expect(sindarinRules['677308549'].mechanic('melui', { useUi: true }).out).toBe('melj');
+    expect(sindarinRules['677308549'].mechanic('herwi').out).toBe('hery');
+    expect(sindarinRules['677308549'].mechanic('herwia').out).toBe('herwia');
+    expect(sindarinRules['677308549'].mechanic('melui').out).toBe('melui');
+    expect(sindarinRules['677308549'].mechanic('melui', { useUi: true }).out).toBe('mely');
 
     // Morphemes: (non-existent compound for morpheme testing)
     const compound = sindarinRules['677308549'].mechanic('abamelui', { useUi: true, morphemes: ['aba', 'melui'] });
-    expect(compound.out).toEqual('abamelj');
-    expect(compound.morphemes).toEqual(['aba', 'melj']);
+    expect(compound.out).toEqual('abamely');
+    expect(compound.morphemes).toEqual(['aba', 'mely']);
+    expect(compound.morphemes.join('')).toBe(compound.out);
   });
 
   it('03400 - [ls], [rs] became [lθ], [ss]', () => {
@@ -808,9 +812,8 @@ describe('Sindarin rules', () => {
     // Diphtongs shouldn't be affected:
     expect(sindarinRules['1815401039'].mechanic('minui').out).toBe('minui');
 
-    // @todo: confirm the rule below:
-    // Monosyllables are (probably) not affected:
-    expect(sindarinRules['1815401039'].mechanic('jrxi').out).toBe('jrx');
+    // Monosyllables are not affected (j is a glide, not a vowel):
+    expect(sindarinRules['1815401039'].mechanic('jrxi').out).toBe('jrxi');
     expect(sindarinRules['1815401039'].mechanic('gli').out).toBe('gli');
 
     // Morphemes: 'elem' + 'berethi' (from ✶elen-barathī "star-queen" → S. Elbereth)
@@ -938,23 +941,38 @@ describe('Sindarin rules', () => {
     expect(sindarinRules['3257758901'].mechanic('abc').out).toBe('abc');
     expect(sindarinRules['3257758901'].mechanic('yux').out).toBe('uix');
     expect(sindarinRules['3257758901'].mechanic('yix').out).toBe('uix'); // Non-existent word
+    // Genuine glide [j] is left alone:
+    expect(sindarinRules['3257758901'].mechanic('jux').out).toBe('jux');
+    expect(sindarinRules['3257758901'].mechanic('jix').out).toBe('jix');
 
     // Morphemes: (non-existent compound for morpheme testing)
     const compound = sindarinRules['3257758901'].mechanic('abayuxara', { morphemes: ['aba', 'yux', 'ara'] });
     expect(compound.out).toEqual('abauixara');
     expect(compound.morphemes).toEqual(['aba', 'uix', 'ara']);
+    expect(compound.morphemes.join('')).toBe(compound.out);
   });
 
   it('04100 - [œi] became [ui] or [y]', () => {
     expect(sindarinRules['1787434575'].mechanic('abc').out).toBe('abc');
     // There is only one example of this rule. It also is mostly concerned with explaining plural formation.
-    expect(sindarinRules['1787434575'].mechanic('œrœin').out).toBe('œrjn');
+    expect(sindarinRules['1787434575'].mechanic('œrœin').out).toBe('œryn');
     expect(sindarinRules['1787434575'].mechanic('œrœin', { useUi: true }).out).toBe('œruin');
 
-    // Morphemes: (non-existent compound for morpheme testing)
+    // Morphemes: (non-existent compounds for morpheme testing)
     const compound = sindarinRules['1787434575'].mechanic('abaœrœin', { morphemes: ['aba', 'œr', 'œin'] });
-    expect(compound.out).toEqual('abaœrjn');
-    expect(compound.morphemes).toEqual(['aba', 'œr', 'jn']);
+    expect(compound.out).toEqual('abaœryn');
+    expect(compound.morphemes).toEqual(['aba', 'œr', 'yn']);
+    expect(compound.morphemes.join('')).toBe(compound.out);
+
+    const leadMatch = sindarinRules['1787434575'].mechanic('œibar', { morphemes: ['œi', 'bar'] });
+    expect(leadMatch.out).toEqual('ybar');
+    expect(leadMatch.morphemes).toEqual(['y', 'bar']);
+    expect(leadMatch.morphemes.join('')).toBe(leadMatch.out);
+
+    const twoMatches = sindarinRules['1787434575'].mechanic('œibœir', { morphemes: ['œi', 'bœir'] });
+    expect(twoMatches.out).toEqual('ybyr');
+    expect(twoMatches.morphemes).toEqual(['y', 'byr']);
+    expect(twoMatches.morphemes.join('')).toBe(twoMatches.out);
   });
 
   it('04200 - [nr] became [ðr]', () => {
@@ -1427,7 +1445,7 @@ describe('Sindarin rules', () => {
     expect(sindarinRules['1742178057'].mechanic('abc').out).toBe('abc');
     // -SSll > -SSl:
     expect(sindarinRules['1742178057'].mechanic('galadriell').out).toBe('galadriel');
-    expect(sindarinRules['1742178057'].mechanic('tengyll', { yAsVowel: true }).out).toBe('tengyl'); // Monosyllable!?
+    expect(sindarinRules['1742178057'].mechanic('tengyll').out).toBe('tengyl');
     expect(sindarinRules['1742178057'].mechanic('terxill').out).toBe('terxil');
     expect(sindarinRules['1742178057'].mechanic('tinnūmiell').out).toBe('tinnūmiel');
     // -SSnn > -SSn:

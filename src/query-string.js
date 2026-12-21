@@ -430,10 +430,71 @@ export function removeShareModeFromUrl() {
   const url = new URL(window.location.href);
   url.searchParams.delete('s');
   url.searchParams.delete('i');
+  url.searchParams.delete('im');
   url.searchParams.delete('off');
   url.searchParams.delete('on');
   url.searchParams.delete('ri');
   url.searchParams.delete('mb');
+  window.history.replaceState({}, '', url);
+}
+
+// =============================================================================
+// Input Mode Query String Support
+// =============================================================================
+
+/**
+ * Parse the ?im= parameter to determine the input decoding mode.
+ * Explicit 'literal' or 'legacy' values are honoured directly.
+ * Old unversioned links (containing ?s or ?i without ?im) default to 'legacy'.
+ * Fresh sessions without URL parameters use defaultMode ('literal' for Sindarin).
+ *
+ * @param {string|null} imParam - The raw ?im= parameter value
+ * @param {Object} [context]
+ * @param {boolean} [context.hasShareFlag=false] - Whether ?s is present in the URL
+ * @param {boolean} [context.hasInputParam=false] - Whether ?i is present in the URL
+ * @param {string} [context.defaultMode='literal'] - Default mode for fresh sessions
+ * @returns {'literal'|'legacy'}
+ */
+export function parseInputModeParam(imParam, { hasShareFlag = false, hasInputParam = false, defaultMode = 'literal' } = {}) {
+  if (imParam === 'literal' || imParam === 'legacy') {
+    return imParam;
+  }
+  if (hasShareFlag || hasInputParam) {
+    return 'legacy';
+  }
+  return defaultMode;
+}
+
+/**
+ * Encode an input mode for a shareable URL parameter.
+ * @param {string} inputMode - 'literal' or 'legacy'
+ * @returns {'literal'|'legacy'}
+ */
+export function encodeInputModeParam(inputMode) {
+  return inputMode === 'legacy' ? 'legacy' : 'literal';
+}
+
+/**
+ * Get the input mode from the current URL query string.
+ * @param {string} [defaultMode='literal'] - Default mode for fresh sessions
+ * @returns {'literal'|'legacy'}
+ */
+export function getInputModeFromUrl(defaultMode = 'literal') {
+  const params = new URLSearchParams(window.location.search);
+  return parseInputModeParam(params.get('im'), {
+    hasShareFlag: params.has('s'),
+    hasInputParam: params.has('i'),
+    defaultMode,
+  });
+}
+
+/**
+ * Update the URL with the current input mode.
+ * @param {string} inputMode - 'literal' or 'legacy'
+ */
+export function updateUrlWithInputMode(inputMode) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('im', encodeInputModeParam(inputMode));
   window.history.replaceState({}, '', url);
 }
 

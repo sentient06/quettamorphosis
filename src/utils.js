@@ -795,6 +795,7 @@ export const SINDARIN_PROFILE = {
 };
 
 export const QUENYA_PROFILE = {
+  includeY: false,
   diphthongs: ['ai', 'oi', 'ui', 'au', 'eu', 'iu'],
   vowels: ['a', 'á', 'e', 'é', 'i', 'í', 'o', 'ó', 'u', 'ú', 'y'],
   consonants: ['p', 't', 'k', 'c', 'b', 'd', 'g', 'f', 's', 'þ', 'h', 'x', 'v', 'm', 'n', 'w', 'l', 'r', 'j'],
@@ -817,7 +818,8 @@ export const QUENYA_PROFILE = {
 
 export const OLD_SINDARIN_PROFILE = {
   ...SINDARIN_PROFILE,
-  diphthongs: ['ai', 'ui', 'iu'],
+  diphthongs: ['ai', 'ei', 'oi', 'ui', 'au', 'iu'],
+  ignoreMarksInDiphthongs: true,
 };
 
 export const ANCIENT_QUENYA_PROFILE = {
@@ -845,12 +847,13 @@ export const PRIMITIVE_ELVISH_PROFILE = {
 
 export class SyllableAnalyser {
   // Options for vowel detection
-  includeY = false;
+  includeY = true;
   includeW = false;
 
   // Default values (Sindarin)
   legalVowels = SINDARIN_PROFILE.vowels;
   legalDiphthongs = SINDARIN_PROFILE.diphthongs;
+  ignoreMarksInDiphthongs = false;
   // Marks that indicate long vowels (macron, acute, circumflex by default)
   longVowelMarks = ['¯', '´', '^'];
   // Marks that indicate stress (empty = use positional rules)
@@ -877,8 +880,11 @@ export class SyllableAnalyser {
     // Apply language profile if provided
     if (options.profile) {
       const p = options.profile;
+      if (p.includeY !== undefined && options.includeY === undefined) this.includeY = p.includeY;
+      if (p.includeW !== undefined && options.includeW === undefined) this.includeW = p.includeW;
       if (p.vowels) this.legalVowels = p.vowels;
       if (p.diphthongs) this.legalDiphthongs = p.diphthongs;
+      if (p.ignoreMarksInDiphthongs !== undefined) this.ignoreMarksInDiphthongs = p.ignoreMarksInDiphthongs;
       if (p.consonants) this.legalConsonants = p.consonants;
       if (p.digraphs) this.legalDigraphs = p.digraphs;
       if (p.digraphMap) this.digraphMap = p.digraphMap;
@@ -1015,14 +1021,25 @@ export class SyllableAnalyser {
     // For compound words, only convert "safe" digraphs (th, dh, ch, etc.) not ng/nth
     const converted = this.digraphsToSingle(lowerWord, compoundWord);
 
+    // Segment into grapheme clusters so combining marks stay with their base characters
+    const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
+    const graphemes = [...segmenter.segment(converted)].map(s => s.segment);
+
     // 1. Detect nuclei (vowels and diphthongs)
     const nuclei = [];
-    for (let i = 0; i < converted.length; i++) {
-      const two = converted.slice(i, i + 2);
-      if (this.isDiphthong(two)) {
-        nuclei.push({ start: i, end: i + 2 });
-        i++; // Skip next char as it's part of diphthong
-      } else if (converted[i].isVowel(this.includeY, this.includeW)) {
+    for (let i = 0; i < graphemes.length; i++) {
+      const base = graphemes[i].removeMarks();
+      if (i + 1 < graphemes.length) {
+        const pair = this.ignoreMarksInDiphthongs
+          ? (base + graphemes[i + 1].removeMarks()).toLowerCase()
+          : (graphemes[i] + graphemes[i + 1]).toLowerCase();
+        if (this.isDiphthong(pair)) {
+          nuclei.push({ start: i, end: i + 2 });
+          i++; // Skip next grapheme as it's part of diphthong
+          continue;
+        }
+      }
+      if (base && base.isVowel(this.includeY, this.includeW)) {
         nuclei.push({ start: i, end: i + 1 });
       }
     }
@@ -1037,14 +1054,14 @@ export class SyllableAnalyser {
     for (let n = 0; n < nuclei.length - 1; n++) {
       const leftNucleus = nuclei[n];
       const rightNucleus = nuclei[n + 1];
-      const between = converted.slice(leftNucleus.end, rightNucleus.start);
+      const between = graphemes.slice(leftNucleus.end, rightNucleus.start);
 
       if (between.length === 0) {
         // Adjacent vowels (hiatus) - split between them
         syllableBoundaries.push(rightNucleus.start);
       } else if (between.length === 1) {
         // Single consonant between vowels
-        if (n === nuclei.length - 2 && rightNucleus.end === converted.length) {
+        if (n === nuclei.length - 2 && rightNucleus.end === graphemes.length) {
           syllableBoundaries.push(leftNucleus.end);
         } else {
           syllableBoundaries.push(leftNucleus.end);
@@ -1054,7 +1071,7 @@ export class SyllableAnalyser {
         syllableBoundaries.push(leftNucleus.end + 1);
       } else if (between.length === 3) {
         // Three consonants
-        const lastTwo = between.slice(1);
+        const lastTwo = between.slice(1).join('');
         if (this.isValidOnset(lastTwo)) {
           syllableBoundaries.push(leftNucleus.end + 1);
         } else {
@@ -1067,12 +1084,12 @@ export class SyllableAnalyser {
       }
     }
 
-    syllableBoundaries.push(converted.length);
+    syllableBoundaries.push(graphemes.length);
 
-    // 3. Extract syllables from converted string
+    // 3. Extract syllables from grapheme clusters
     const convertedSyllables = [];
     for (let i = 0; i < syllableBoundaries.length - 1; i++) {
-      convertedSyllables.push(converted.slice(syllableBoundaries[i], syllableBoundaries[i + 1]));
+      convertedSyllables.push(graphemes.slice(syllableBoundaries[i], syllableBoundaries[i + 1]).join(''));
     }
 
     // 4. Decide whether to convert back to digraphs or keep single chars
@@ -1117,7 +1134,7 @@ export class SyllableAnalyser {
     const graphemes = [...segmenter.segment(syllable)].map(s => s.segment);
     for (const char of graphemes) {
       const base = char.removeMarks();
-      if (base && base.isVowel(false, false)) {
+      if (base && base.isVowel(this.includeY, this.includeW)) {
         // Check each combining mark individually (vowel may have multiple marks)
         const normalised = char.normaliseToMany();
         for (const cp of [...normalised]) {
@@ -1141,7 +1158,7 @@ export class SyllableAnalyser {
     const graphemes = [...segmenter.segment(syllable)].map(s => s.segment);
     for (const char of graphemes) {
       const base = char.removeMarks();
-      if (base && base.isVowel(false, false)) {
+      if (base && base.isVowel(this.includeY, this.includeW)) {
         // Check each combining mark individually (vowel may have multiple marks)
         const normalised = char.normaliseToMany();
         for (const cp of [...normalised]) {
@@ -1175,8 +1192,11 @@ export class SyllableAnalyser {
    * @returns {boolean} True if it ends in a consonant
    */
   endsInConsonant(syllable) {
-    const lastChar = syllable.nth(-1);
-    return lastChar.isConsonant();
+    const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
+    const graphemes = [...segmenter.segment(syllable)].map(s => s.segment);
+    if (graphemes.length === 0) return false;
+    const base = graphemes[graphemes.length - 1].removeMarks();
+    return base.length > 0 && !base.isVowel(this.includeY, this.includeW);
   }
 
   /**

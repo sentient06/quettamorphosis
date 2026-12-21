@@ -10,18 +10,24 @@ export const preProcessingRules = {
     orderId: 'PRE-01',
     pattern: 'digraphs → single characters, parse morphemes',
     description: 'Convert digraphs to single characters and extract morpheme boundaries',
-    mechanic: (str) => {
-      // Parse morpheme boundaries (marked with '+')
-      // If no '+' markers, treat the whole word as a single morpheme
-      const morphemeParts = digraphsToSingle(str)
+    mechanic: (str, { inputMode = 'literal' } = {}) => {
+      // Decode external input once:
+      // 1. Normalize to NFC so composed and decomposed marked vowels (e.g. ȳ / y + U+0304) behave identically
+      // 2. Convert case-sensitive uppercase digraphs and shortcuts before lowercasing (preserving j̊ → ʝ)
+      // 3. Lowercase and canonicalise c → k, ñ → ŋ
+      // 4. In legacy mode only, map plain unmarked y → j (keeping marked vowels like ȳ, ý, y̆ vocalic)
+      let decoded = digraphsToSingle(str.normalize('NFC'))
+        .toLowerCase()
         .replaceAll('c', 'k')
-        .replaceAll('y', 'j')
-        .replaceAll('ñ', 'ŋ')
-        .toLowerCase().split('+');
-      const cleanedStr = morphemeParts.join('');
+        .replaceAll('ñ', 'ŋ');
 
-      // Convert digraphs to single characters in both the word and morphemes
-      const morphemes = morphemeParts.map(m => digraphsToSingle(m).toLowerCase());
+      if (inputMode === 'legacy') {
+        decoded = decoded.replace(/y(?!\p{M})/gu, 'j');
+      }
+
+      // Parse morpheme boundaries (marked with '+') using the same decoded representation
+      const morphemes = decoded.split('+');
+      const cleanedStr = morphemes.join('');
 
       return {
         in: str,
@@ -59,11 +65,13 @@ export const sindarinPostProcessingRules = {
       result = result.replace('ꞃ', 'n');
       result = singleToDigraphs(result);
       result = result.replace('k', 'c');
-      result = result.replace('j', 'y');
       result = result.replace('ꞥ', 'nth');
-      if (['j', 'y'].includes(result.nth(0))) {
-        if (result !== 'yrch') result = 'i' + result.substring(1);
+      // Render initial internal glide [j] as i before converting remaining glides to y;
+      // preserve initial vowel [y].
+      if (result.nth(0) === 'j') {
+        result = 'i' + result.substring(1);
       }
+      result = result.replaceAll('j', 'y');
       if (result.nth(0, 2) === 'xʷ') {
         result = 'wh' + result.substring(2);
       }

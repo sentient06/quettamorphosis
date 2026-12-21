@@ -85,26 +85,28 @@ describe('Ancient Telerin rules', () => {
   it('00300 - [j] was lost after initial dentals', () => {
     expect(ancientTelerinRules['1532676669'].mechanic('abc').out).toBe('abc');
     // All words are made up unless otherwise noted:
+    // Only glide [j] is lost; vowel [y] is preserved:
     // [tj-] > [t-]:
-    expect(ancientTelerinRules['1532676669'].mechanic('tyab').out).toBe('tab');
     expect(ancientTelerinRules['1532676669'].mechanic('tjab').out).toBe('tab');
+    expect(ancientTelerinRules['1532676669'].mechanic('tyab').out).toBe('tyab');
     // [tʰj-] > [tʰ-]:
-    expect(ancientTelerinRules['1532676669'].mechanic('ŧyab').out).toBe('ŧab');
     expect(ancientTelerinRules['1532676669'].mechanic('ŧjab').out).toBe('ŧab');
+    expect(ancientTelerinRules['1532676669'].mechanic('ŧyab').out).toBe('ŧyab');
     // [dj-] > [d-]:
-    expect(ancientTelerinRules['1532676669'].mechanic('dyel').out).toBe('del'); // √DYEL > N. deleb
     expect(ancientTelerinRules['1532676669'].mechanic('djel').out).toBe('del'); // √DYEL > N. deleb
+    expect(ancientTelerinRules['1532676669'].mechanic('dyel').out).toBe('dyel');
     // [nj-] > [n-]:
-    expect(ancientTelerinRules['1532676669'].mechanic('nyel').out).toBe('nel'); // √NYEL > N. nell
     expect(ancientTelerinRules['1532676669'].mechanic('njel').out).toBe('nel'); // √NYEL > N. nell
+    expect(ancientTelerinRules['1532676669'].mechanic('nyel').out).toBe('nyel');
     // [lj-] > [l-]:
-    expect(ancientTelerinRules['1532676669'].mechanic('lyab').out).toBe('lab');
     expect(ancientTelerinRules['1532676669'].mechanic('ljab').out).toBe('lab');
+    expect(ancientTelerinRules['1532676669'].mechanic('lyab').out).toBe('lyab');
 
     // Morphemes: (Noldorin)
     const compound = ancientTelerinRules['1532676669'].mechanic('tjalaŋgando', { morphemes: ['tjal', 'aŋgando'] });
     expect(compound.out).toEqual('talaŋgando');
     expect(compound.morphemes).toEqual(['tal', 'aŋgando']);
+    expect(compound.morphemes.join('')).toBe(compound.out);
   });
 
   it('00400 - [ln] became [ll]', () => {

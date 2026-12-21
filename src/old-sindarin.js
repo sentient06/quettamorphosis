@@ -4,8 +4,16 @@ import {
   digraphsToSingle,
   findAllOf,
   SyllableAnalyser,
+  OLD_SINDARIN_PROFILE,
   morphemeAtIndex,
 } from './utils.js';
+
+const OLD_SINDARIN_ANALYSER = new SyllableAnalyser({ profile: OLD_SINDARIN_PROFILE });
+const GRAPHEME_SEGMENTER = new Intl.Segmenter('en', { granularity: 'grapheme' });
+
+function hasMultipleNuclei(syllableData) {
+  return syllableData.filter(s => s.nucleus.length > 0).length > 1;
+}
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -16,22 +24,29 @@ export const oldSindarinRules = {
     description: 'final i-diphthongs became long [ī] in polysyllables',
     url: 'https://eldamo.org/content/words/word-71909447.html',
     mechanic: (str, options = {}) => {
-      const analyser = new SyllableAnalyser();
-      const syllableData = analyser.analyse(str);
+      const syllableData = OLD_SINDARIN_ANALYSER.analyse(str);
       let result = str;
       const removedIndices = [];
-      // 1. It's polysyllable:
-      if (syllableData.length > 1) {
-        // 2. Ends in -i:
-        const lastChar = str.nth(-1);
-        if (lastChar === 'i') {
-          // 3. Penultimate is a vowel:
-          const secondLastChar = str.nth(-2).removeMarks();
-          if (secondLastChar.isVowel()) {
-            // 4. It's a valid diphthong:
-            if (['a', 'e', 'o'].includes(secondLastChar)) {
-              result = str.substring(0, str.length - 2) + 'ī';
-              removedIndices.push(str.length - 2);
+      // 1. It's polysyllable (more than one nucleus):
+      if (hasMultipleNuclei(syllableData)) {
+        const graphemes = [...GRAPHEME_SEGMENTER.segment(str)].map(s => s.segment);
+        if (graphemes.length >= 2) {
+          const lastGrapheme = graphemes[graphemes.length - 1];
+          // 2. Ends in -i:
+          if (lastGrapheme === 'i') {
+            const penultGrapheme = graphemes[graphemes.length - 2];
+            // 3. Penultimate is a vowel (ignoring marks):
+            const penultBase = penultGrapheme.removeMarks();
+            if (penultBase.isVowel()) {
+              // 4. It's a valid reduction target (ai, ei, oi and their marked variants):
+              if (['a', 'e', 'o'].includes(penultBase)) {
+                const pairLength = penultGrapheme.length + lastGrapheme.length;
+                const pairStart = str.length - pairLength;
+                result = str.substring(0, pairStart) + 'ī';
+                for (let k = pairStart; k < str.length - 1; k++) {
+                  removedIndices.push(k);
+                }
+              }
             }
           }
         }
@@ -509,32 +524,42 @@ export const oldSindarinRules = {
         description: 'Perform this rule on each morpheme instead of the whole word',
       },
     ],
-    mechanic: (str, options = { applyToMorphemes: true }) => {
+    mechanic: (str, options = {}) => {
+      const applyToMorphemes = options.applyToMorphemes ?? false;
       const morphemes = options.morphemes || [str];
 
       const applyRule = (_str) => {
-        const lastChar = _str.nth(-1);
-        const mark = lastChar.getMark();
-        if (['¯', '´', '^'].includes(mark)) {
-          const result = _str.substring(0, _str.length - 1) + lastChar.removeMarks();
-          return result;
-        }
-        return _str;
+        const graphemes = [...GRAPHEME_SEGMENTER.segment(_str)].map(s => s.segment);
+        if (graphemes.length === 0) return _str;
+        const lastGrapheme = graphemes[graphemes.length - 1];
+        const base = lastGrapheme.removeMarks();
+        if (!base || !base.isVowel()) return _str;
+        const mark = lastGrapheme.getMark();
+        if (!['¯', '´', '^'].includes(mark)) return _str;
+        if (!hasMultipleNuclei(OLD_SINDARIN_ANALYSER.analyse(_str))) return _str;
+        return _str.substring(0, _str.length - lastGrapheme.length) + base;
       };
 
       let result = str;
       let newMorphemes = morphemes;
 
-      if (options.applyToMorphemes) {
+      if (applyToMorphemes) {
         newMorphemes = morphemes.map(applyRule);
         result = newMorphemes.join('');
       } else {
         result = applyRule(str);
-        newMorphemes = (result !== str && morphemes)
-          ? recalcMorphemes(result, morphemes, [str.length - 1], [str.length - 1])
-          : (morphemes || [str]);
+        if (result !== str && morphemes) {
+          const removedCount = str.length - result.length;
+          const removedIndices = [];
+          for (let k = str.length - removedCount; k < str.length; k++) {
+            removedIndices.push(k);
+          }
+          newMorphemes = recalcMorphemes(result, morphemes, removedIndices);
+        } else {
+          newMorphemes = morphemes || [str];
+        }
       }
-      
+
       return { in: str, out: result, morphemes: newMorphemes };
     },
   },

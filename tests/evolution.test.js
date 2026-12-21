@@ -69,8 +69,8 @@ describe('Word Evolution', () => {
     // Format: input → current output (target: ideal output)
 
     it('ayar → aear (target: aear - ocearn)', () => {
-      const result = evolveWord('ayar');
-      expect(result.output).toBe('aear');
+      expect(evolveWord('ajar').output).toBe('aear');
+      expect(evolveWord('ayar', { inputMode: 'legacy' }).output).toBe('aear');
     });
 
     it('banya → bain (target: bain - beautiful)', () => {
@@ -164,13 +164,13 @@ describe('Word Evolution', () => {
     });
 
     it('kiryā → cair (target: cair - ship)', () => {
-      const result = evolveWord('kiryā');
-      expect(result.output).toBe('cair');
+      expect(evolveWord('kirjā').output).toBe('cair');
+      expect(evolveWord('kiryā', { inputMode: 'legacy' }).output).toBe('cair');
     });
 
     it('kiryai → cîr (target: cîr - ships)', () => {
-      const result = evolveWord('kiryai');
-      expect(result.output).toBe('cîr');
+      expect(evolveWord('kirjai').output).toBe('cîr');
+      expect(evolveWord('kiryai', { inputMode: 'legacy' }).output).toBe('cîr');
     });
 
     it('ambārē → ammor (target: ammor - past of bar-: to dwell)', () => {
@@ -280,6 +280,115 @@ describe('Word Evolution', () => {
       // North Sindarin preserves m, regular Sindarin changes m → v
       expect(regular.output).toBeDefined();
       expect(northSindarin.output).toBeDefined();
+    });
+  });
+
+  describe('Glide [j] vs vowel [y] separation and Old Sindarin monosyllable protection', () => {
+    it('orkoi → yrch with true vocalic intermediate steps (urxi → yrxi → yrx → yrch)', () => {
+      const result = evolveWord('orkoi');
+      expect(result.output).toBe('yrch');
+      const tail = result.tripped.slice(-3).map(s => `${s.in}→${s.out}`);
+      expect(tail).toEqual(['urxi→yrxi', 'yrxi→yrx', 'yrx→yrch']);
+    });
+
+    it('durī → dŷr without spurious epenthesis (duri → dyri → dyr → dȳr → dŷr)', () => {
+      const result = evolveWord('durī');
+      expect(result.output).toBe('dŷr');
+      expect(result.tripped.map(s => `${s.in}→${s.out}`)).toEqual([
+        'durī→duri',
+        'duri→dyri',
+        'dyri→dyr',
+        'dyr→dȳr',
+        'dȳr→dŷr',
+      ]);
+    });
+
+    it('uklī → ygil (ygl exception reachable)', () => {
+      const result = evolveWord('uklī');
+      expect(result.output).toBe('ygil');
+    });
+
+    it('julma → ylf (initial vowel y survives rendering)', () => {
+      const result = evolveWord('julma');
+      expect(result.output).toBe('ylf');
+    });
+
+    it('taina+kullī → taengyl (y counted in final syllable for 06300)', () => {
+      const result = evolveWord('taina+kullī');
+      expect(result.output).toBe('taengyl');
+    });
+
+    it('korój → crui (Old Sindarin 00100 and 01600 leave monosyllable kroi unchanged)', () => {
+      const result = evolveWord('korój');
+      expect(result.output).toBe('crui');
+      expect(result.tripped.map(s => `${s.in}→${s.out}`)).toEqual([
+        'korój→korói',
+        'korói→kroi',
+        'kroi→krui',
+        'krui→crui',
+      ]);
+      const osTrippedIds = result.tripped
+        .filter(s => s.language === 'old-sindarin')
+        .map(s => s.ruleId);
+      expect(osTrippedIds).not.toContain('71909447');
+      expect(osTrippedIds).not.toContain('2753394075');
+    });
+
+    it('koróje → crui (medial glide vocalises)', () => {
+      const result = evolveWord('koróje');
+      expect(result.output).toBe('crui');
+      expect(result.tripped.map(s => `${s.in}→${s.out}`)).toEqual([
+        'koróje→kroje',
+        'kroje→kroie',
+        'kroie→kruie',
+        'kruie→krui',
+        'krui→crui',
+      ]);
+    });
+
+    it('AT 00300 respects literal vs legacy input mode when explicitly enabled', () => {
+      const legacy = evolveWord('tyab', {
+        inputMode: 'legacy',
+        enabledRules: new Set(['AT 00300']),
+      });
+      expect(legacy.tripped.some(s => s.ruleId === '1532676669' && s.in === 'tjab' && s.out === 'tab')).toBe(true);
+
+      const literal = evolveWord('tyab', {
+        inputMode: 'literal',
+        enabledRules: new Set(['AT 00300']),
+      });
+      expect(literal.tripped.some(s => s.ruleId === '1532676669')).toBe(false);
+    });
+
+    it('optional rules S 04000 and S 04100 work when explicitly enabled', () => {
+      const with04000 = evolveWord('yix', {
+        disabledLanguages: new Set(['primitive-elvish', 'ancient-telerin', 'old-sindarin']),
+        enabledRules: new Set(['S 04000']),
+      });
+      expect(with04000.tripped.some(s => s.ruleId === '3257758901' && s.out === 'uix')).toBe(true);
+
+      const with04100 = evolveWord('œrœin', {
+        disabledLanguages: new Set(['primitive-elvish', 'ancient-telerin', 'old-sindarin']),
+        enabledRules: new Set(['S 04100']),
+      });
+      expect(with04100.tripped.some(s => s.ruleId === '1787434575' && s.out === 'œryn')).toBe(true);
+    });
+
+    it('disabling earlier stages preserves chosen inputMode', () => {
+      const disabledEarlier = new Set(['primitive-elvish', 'ancient-telerin', 'old-sindarin', 'sindarin']);
+      const literal = evolveWord('ja+dy', {
+        inputMode: 'literal',
+        disabledLanguages: disabledEarlier,
+      });
+      expect(literal.steps[0].out).toBe('jady');
+      expect(literal.morphemes).toEqual(['ja', 'dy']);
+
+      const legacy = evolveWord('ja+dy', {
+        inputMode: 'legacy',
+        disabledLanguages: disabledEarlier,
+      });
+      expect(legacy.steps[0].out).toBe('jadj');
+      expect(legacy.morphemes).toEqual(['ja', 'dj']);
     });
   });
 });

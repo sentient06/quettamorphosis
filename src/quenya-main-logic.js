@@ -23,7 +23,7 @@ const PIPELINE = [
   { id: 'quenya', name: 'Quenya', acronym: 'Q', rules: quenyaRules, hasSandhi: false },
 ];
 
-const logic = createPipelineLogic(PIPELINE, quenyaPostProcessingRules, quenyaPostProcessingRuleKeys);
+const logic = createPipelineLogic(PIPELINE, quenyaPostProcessingRules, quenyaPostProcessingRuleKeys, { defaultInputMode: 'legacy' });
 
 // Re-export everything from the pipeline logic
 export const {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { oldSindarinRules } from "../src/old-sindarin.js";
-import { digraphsToSingle, singleToDigraphs } from "../src/utils.js";
+import { digraphsToSingle, singleToDigraphs, SyllableAnalyser, OLD_SINDARIN_PROFILE } from "../src/utils.js";
 
 // Helper to convert test input to single-char form (simulating pre-processing)
 const toSingle = (str) => digraphsToSingle(str);
@@ -24,6 +24,25 @@ describe('Old Sindarin rules', () => {
     const compound = oldSindarinRules['71909447'].mechanic('mornāƥelgai', { morphemes: ['mornā', 'ƥelgai'] });
     expect(compound.out).toEqual('mornāƥelgī');
     expect(compound.morphemes).toEqual(['mornā', 'ƥelgī']);
+    expect(compound.morphemes.join('')).toBe(compound.out);
+
+    // Monosyllables and non-target diphthongs are unchanged (composed and decomposed):
+    const osAnalyser = new SyllableAnalyser({ profile: OLD_SINDARIN_PROFILE });
+    for (const word of ['mai', 'krai', 'krei', 'kroi', 'krōi', 'kro\u0304i']) {
+      const syls = osAnalyser.analyse(word);
+      expect(syls.filter(s => s.nucleus.length > 0)).toHaveLength(1);
+      expect(oldSindarinRules['71909447'].mechanic(word).out).toBe(word);
+    }
+    expect(osAnalyser.analyse('orkui').filter(s => s.nucleus.length > 0)).toHaveLength(2);
+    expect(oldSindarinRules['71909447'].mechanic('orkui').out).toBe('orkui');
+
+    // Polysyllabic targets reduce (including composed and decomposed macrons):
+    expect(osAnalyser.analyse('orkoi').filter(s => s.nucleus.length > 0)).toHaveLength(2);
+    expect(oldSindarinRules['71909447'].mechanic('orkoi').out).toBe('orkī');
+    expect(oldSindarinRules['71909447'].mechanic('tonōi').out).toBe('tonī');
+    expect(oldSindarinRules['71909447'].mechanic('tono\u0304i').out).toBe('tonī');
+    expect(oldSindarinRules['71909447'].mechanic('wendēi').out).toBe('wendī');
+    expect(oldSindarinRules['71909447'].mechanic('wende\u0304i').out).toBe('wendī');
   });
 
   it('00200 - initial [ŋ] became [ŋg] or [g]', () => {
@@ -297,6 +316,40 @@ describe('Old Sindarin rules', () => {
     const compoundC = oldSindarinRules['2753394075'].mechanic('rokkōmbar', { morphemes: ['rokkō', 'mbar'], applyToMorphemes: true });
     expect(compoundC.out).toEqual('rokkombar');
     expect(compoundC.morphemes).toEqual(['rokko', 'mbar']);
+    expect(compoundC.morphemes.join('')).toBe(compoundC.out);
+
+    // Monosyllables are unchanged (composed and decomposed):
+    const osAnalyser = new SyllableAnalyser({ profile: OLD_SINDARIN_PROFILE });
+    for (const word of ['krī', 'kri\u0304', 'tā', 'ta\u0304', 'kū']) {
+      expect(osAnalyser.analyse(word).filter(s => s.nucleus.length > 0)).toHaveLength(1);
+      expect(oldSindarinRules['2753394075'].mechanic(word).out).toBe(word);
+    }
+
+    // Polysyllables are shortened (composed and decomposed):
+    expect(oldSindarinRules['2753394075'].mechanic('orkī').out).toBe('orki');
+    expect(oldSindarinRules['2753394075'].mechanic('orki\u0304').out).toBe('orki');
+    expect(oldSindarinRules['2753394075'].mechanic('tonī').out).toBe('toni');
+    expect(oldSindarinRules['2753394075'].mechanic('brassē').out).toBe('brasse');
+
+    // Whole-word default vs per-morpheme mode:
+    const wholeWord = oldSindarinRules['2753394075'].mechanic('abatā', { morphemes: ['aba', 'tā'] });
+    expect(wholeWord.out).toBe('abata');
+    expect(wholeWord.morphemes).toEqual(['aba', 'ta']);
+    expect(wholeWord.morphemes.join('')).toBe(wholeWord.out);
+
+    const perPartUnchanged = oldSindarinRules['2753394075'].mechanic('abatā', { morphemes: ['aba', 'tā'], applyToMorphemes: true });
+    expect(perPartUnchanged.out).toBe('abatā');
+    expect(perPartUnchanged.morphemes).toEqual(['aba', 'tā']);
+
+    const perPartMixed = oldSindarinRules['2753394075'].mechanic('brassētā', { morphemes: ['brassē', 'tā'], applyToMorphemes: true });
+    expect(perPartMixed.out).toBe('brassetā');
+    expect(perPartMixed.morphemes).toEqual(['brasse', 'tā']);
+    expect(perPartMixed.morphemes.join('')).toBe(perPartMixed.out);
+
+    // Positive control chain: orkoi → orkī (00100) → orki (01600)
+    const reduced = oldSindarinRules['71909447'].mechanic('orkoi').out;
+    expect(reduced).toBe('orkī');
+    expect(oldSindarinRules['2753394075'].mechanic(reduced).out).toBe('orki');
   });
 
   it('01700 - [z] vanished before [d] lengthening preceding vowel', () => {

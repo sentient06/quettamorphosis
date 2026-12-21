@@ -1,5 +1,18 @@
 import { describe, it, expect } from "vitest";
-import { SyllableAnalyser, SINDARIN_PROFILE, breakIntoVowelsAndConsonants, findFirstOf, findAllOf, syllabify, recalcMorphemes, alignIndices, carryMarks } from "../src/utils.js";
+import {
+  SyllableAnalyser,
+  SINDARIN_PROFILE,
+  OLD_SINDARIN_PROFILE,
+  ANCIENT_TELERIN_PROFILE,
+  QUENYA_PROFILE,
+  breakIntoVowelsAndConsonants,
+  findFirstOf,
+  findAllOf,
+  syllabify,
+  recalcMorphemes,
+  alignIndices,
+  carryMarks,
+} from "../src/utils.js";
 
 describe('Array extended functions', () => {
   it('last should return last', () => {
@@ -512,5 +525,47 @@ describe('carryMarks', () => {
 
   it('keeps one mark of a pair whose characters merged', () => {
     expect(carryMarks({ fromMB: [1, 2] }, 'ammor', 'amor').fromMB).toHaveLength(1);
+  });
+});
+
+describe('SyllableAnalyser y vs j vowel consistency', () => {
+  it('treats y as a vowel and j as a glide by default (with or without profile)', () => {
+    for (const analyser of [new SyllableAnalyser(), new SyllableAnalyser({ profile: SINDARIN_PROFILE })]) {
+      const dyri = analyser.analyse('dyri');
+      expect(dyri.map(s => s.syllable)).toEqual(['dy', 'ri']);
+      expect(dyri.map(s => s.nucleus)).toEqual(['y', 'i']);
+
+      const djri = analyser.analyse('djri');
+      expect(djri.map(s => s.syllable)).toEqual(['djri']);
+      expect(djri.map(s => s.nucleus)).toEqual(['i']);
+
+      // Composed and decomposed long ȳ make first syllable heavy
+      const dyleComposed = analyser.analyse('dȳle');
+      expect(dyleComposed.map(s => s.syllable)).toEqual(['dȳ', 'le']);
+      expect(dyleComposed[0].weight).toBe('heavy');
+      expect(analyser.hasLongVowel('dȳ')).toBe(true);
+
+      const dyleDecomposed = analyser.analyse('dy\u0304le');
+      expect(dyleDecomposed.map(s => s.syllable)).toEqual(['dy\u0304', 'le']);
+      expect(dyleDecomposed[0].weight).toBe('heavy');
+      expect(analyser.hasLongVowel('dy\u0304')).toBe(true);
+
+      // Zero nuclei still returns [originalWord] from syllabify, with empty nucleus
+      const zeroNuclei = analyser.analyse('kr');
+      expect(zeroNuclei).toHaveLength(1);
+      expect(zeroNuclei[0].nucleus).toBe('');
+    }
+  });
+
+  it('recognises stress marks on y when stressMarks are configured', () => {
+    const atAnalyser = new SyllableAnalyser({ profile: ANCIENT_TELERIN_PROFILE });
+    expect(atAnalyser.hasStressMark('dý')).toBe(true);
+    expect(atAnalyser.hasStressMark('dy\u0301')).toBe(true);
+  });
+
+  it('keeps Quenya profile y-as-consonant and ty/dy/ny/hy digraphs intact', () => {
+    const qAnalyser = new SyllableAnalyser({ profile: QUENYA_PROFILE });
+    expect(qAnalyser.includeY).toBe(false);
+    expect(qAnalyser.syllabify('tyelpe')).toEqual(['tyel', 'pe']);
   });
 });

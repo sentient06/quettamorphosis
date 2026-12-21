@@ -23,7 +23,7 @@ import { SANDHI_MASTER_RULE_ID, shouldSkipSandhi } from './sandhi.js';
  * @param {string[]} postProcessingRuleKeys - Keys of the post-processing rules
  * @returns {Object} All the functions and values needed by consumers
  */
-export function createPipelineLogic(PIPELINE, postProcessingRules, postProcessingRuleKeys) {
+export function createPipelineLogic(PIPELINE, postProcessingRules, postProcessingRuleKeys, { defaultInputMode = 'literal' } = {}) {
   // Derived lookups
   const stageByLangId = Object.fromEntries(PIPELINE.map(s => [s.id, s]));
   const sandhiStage = PIPELINE.find(s => s.hasSandhi);
@@ -151,6 +151,7 @@ export function createPipelineLogic(PIPELINE, postProcessingRules, postProcessin
       disabledLanguages = new Set(),
       ruleOptions = {},
       morphemes: initialMorphemes = null,
+      inputMode = defaultInputMode,
     } = config;
 
     let currentValue = input;
@@ -191,6 +192,9 @@ export function createPipelineLogic(PIPELINE, postProcessingRules, postProcessin
       }
       const customOpts = ruleOptions[ruleId] || ruleOptions[qualifiedOrderId] || {};
       Object.assign(options, customOpts);
+      if (ruleId === 'pre-digraphs-to-single' && options.inputMode === undefined) {
+        options.inputMode = inputMode;
+      }
 
       let compoundsOnly = false;
       if (rule.isSandhi && sandhiStage) {

@@ -114,6 +114,18 @@ div + div.smaller-title {
   display: none;
 }
 
+.input-mode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+
+.input-mode select {
+  font-size: 0.85rem;
+}
+
 #toggle-helpers {
   margin-left: 5px;
   cursor: pointer;

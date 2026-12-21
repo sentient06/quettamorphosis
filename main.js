@@ -32,6 +32,9 @@ import { setupDebugTools } from './src/debug.js';
 import {
   getInputFromUrl,
   updateUrlWithInput,
+  getInputModeFromUrl,
+  updateUrlWithInputMode,
+  encodeInputModeParam,
   isShareMode,
   removeShareModeFromUrl,
   getDisabledFromUrl,
@@ -67,6 +70,7 @@ function getSandhiMasterRule() {
 
 const $wrapper = document.getElementById('wrapper');
 const $originalInput = document.getElementById('input');
+const $inputMode = document.getElementById('input-mode');
 const $originalOutput = document.getElementById('output');
 const $topWrapper = document.querySelector('.top-wrapper');
 const $helpers = document.querySelector('.userInput .helpers');
@@ -118,6 +122,19 @@ const ruleState = JSON.parse(localStorage.getItem(storageKey('rules')) || '{}');
 const languageState = JSON.parse(localStorage.getItem(storageKey('languages')) || '{}');
 const optionState = JSON.parse(localStorage.getItem(storageKey('options')) || '{}');
 const orderState = JSON.parse(localStorage.getItem(storageKey('order')) || '{}');
+
+// Determine input decoding mode (Sindarin defaults to literal; old unversioned links default to legacy; Quenya keeps legacy)
+const defaultInputMode = isQuenya ? 'legacy' : 'literal';
+const initialUrlParams = new URLSearchParams(window.location.search);
+const hasUrlInputModeContext = initialUrlParams.has('im') || initialUrlParams.has('s') || initialUrlParams.has('i');
+let inputMode = isQuenya
+  ? 'legacy'
+  : hasUrlInputModeContext
+    ? getInputModeFromUrl(defaultInputMode)
+    : (localStorage.getItem(storageKey('input-mode')) || defaultInputMode);
+if (!isQuenya && hasUrlInputModeContext) {
+  localStorage.setItem(storageKey('input-mode'), inputMode);
+}
 
 // Build a flat map of all rules for rule input parsing
 const allRulesMap = {};
@@ -1116,6 +1133,9 @@ function runRule(ruleId, input, nextRuleId, morphemes = null) {
     options.morphemes = morphemes;
   }
   options.marks = marks;
+  if (ruleId === 'pre-digraphs-to-single') {
+    options.inputMode = inputMode;
+  }
 
   const isEnabled = isRuleEffectivelyEnabled(ruleId);
   const compoundsOnly = rule.isSandhi && getSandhiMasterRule() ? getOptions(SANDHI_MASTER_RULE_ID, getSandhiMasterRule()).compoundsOnly !== false : false;
@@ -1388,6 +1408,9 @@ $originalInput.addEventListener('input', (e) => {
 
   localStorage.setItem(storageKey('original-input'), inputValue);
   updateUrlWithInput(inputValue);
+  if (!isQuenya && inputValue !== '') {
+    updateUrlWithInputMode(inputMode);
+  }
 
   // Clear all morpheme boundary states when input changes
   // User's manual merges are no longer relevant to the new input
@@ -1508,6 +1531,11 @@ $shareUrlButton.addEventListener('click', async () => {
     url.searchParams.set('i', encodedInput);
   }
 
+  // Always include explicit input mode in new Sindarin share links
+  if (!isQuenya) {
+    url.searchParams.set('im', encodeInputModeParam(inputMode));
+  }
+
   // Add disabled rules/languages if any
   const offParam = encodeDisabledParam(disabledRules, disabledLanguages, allRuleIds);
   if (offParam) {
@@ -1563,6 +1591,7 @@ $resetButton.addEventListener('click', () => {
   localStorage.removeItem(storageKey('options'));
   localStorage.removeItem(storageKey('order'));
   localStorage.removeItem(storageKey('original-input'));
+  localStorage.removeItem(storageKey('input-mode'));
   location.reload();
 });
 
@@ -1706,6 +1735,24 @@ if (shareModeRuleInputs) {
   }
 }
 
+// Sync input mode selector and handle changes
+if ($inputMode) {
+  $inputMode.value = inputMode;
+  $inputMode.addEventListener('change', (e) => {
+    inputMode = e.target.value;
+    localStorage.setItem(storageKey('input-mode'), inputMode);
+    updateUrlWithInputMode(inputMode);
+
+    if ($originalInput.value !== '') {
+      const $firstRuleInput = document.getElementById(`input-${firstRuleId}`);
+      $firstRuleInput.value = $originalInput.value;
+
+      const secondRuleId = getNextRule(firstRuleId);
+      runRule(firstRuleId, $originalInput.value, secondRuleId);
+    }
+  });
+}
+
 // Restore input from URL query string (or share mode) or storage
 // shareModeInput was captured before URL params were cleared
 const urlInput = shareModeInput || getInputFromUrl();
@@ -1721,6 +1768,9 @@ if (storedInput) {
   // Sync URL if we loaded from localStorage
   if (!urlInput && storedInput) {
     updateUrlWithInput(storedInput);
+    if (!isQuenya) {
+      updateUrlWithInputMode(inputMode);
+    }
   }
 }
 

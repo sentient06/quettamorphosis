@@ -198,9 +198,9 @@ export const ancientTelerinRules = {
         return { in: str, out: str, morphemes: options.morphemes };
 
       const matched = str.nth(1);
-      if (matched !== 'j' && matched !== 'y') return { in: str, out: str, morphemes: options.morphemes };
-      
-      const result = str.replace(matched, '');
+      if (matched !== 'j') return { in: str, out: str, morphemes: options.morphemes };
+
+      const result = str.slice(0, 1) + str.slice(2);
       const morphemes = (result !== str && options.morphemes)
         ? recalcMorphemes(result, options.morphemes, [1])
         : (options.morphemes || [str]);

@@ -220,10 +220,10 @@ export const sindarinRules = {
           'ĭ': 'e',
           'ŭ': 'o',
         };
-        const prevCharIsVowel = charIndex > 0 ? prevChar.isVowel(false, false) : (syllableData?.last(3)?.syllable?.nth(-1)?.isVowel(false, false) || false);
+        const prevCharIsVowel = charIndex > 0 ? prevChar.isVowel(true, false) : (syllableData?.last(3)?.syllable?.nth(-1)?.isVowel(true, false) || false);
         const nextCharIsVowel = nextChar ?
-        nextChar.isVowel(false, true) :
-        (syllableData?.last()?.syllable?.nth(0)?.isVowel(false, true) || false);
+        nextChar.isVowel(true, true) :
+        (syllableData?.last()?.syllable?.nth(0)?.isVowel(true, true) || false);
 
         if (found && prevCharIsVowel === false && nextCharIsVowel === false) {
           if (nextChar || lastSyllable.nth(0) !== 'a') {
@@ -356,7 +356,7 @@ export const sindarinRules = {
       },
     ],
     mechanic: (str, options = {}) => {
-      const frontings = { a: 'e', o: 'œ', u: 'j' };
+      const frontings = { a: 'e', o: 'œ', u: 'y' };
       const unmarkedStr = str.removeMarks();
       const vcPattern = breakIntoVowelsAndConsonants(str);
 
@@ -1160,7 +1160,7 @@ export const sindarinRules = {
         const { charIndex, lastChar } = occurrences[i];
         // Only final:
         if (lastChar) {
-          result = result.substring(0, charIndex) + 'j';
+          result = result.substring(0, charIndex) + 'y';
           removedIndices.unshift(charIndex);
           continue;
         }
@@ -1286,14 +1286,9 @@ export const sindarinRules = {
       // Exception: monosyllables
       const analyser = new SyllableAnalyser({ profile: SINDARIN_PROFILE });
       const syllableData = analyser.analyse(str);
-      
+
       if (syllableData.length === 1) {
-        // The onset has only consonants, and y (j) is here considered a vowel, so we ignore it.
-        const has_j = syllableData[0].onset.indexOf('j') > -1;
-        const has_y = syllableData[0].onset.indexOf('y') > -1;
-        if (!has_j && !has_y) {
-          return defaultReturn;
-        }
+        return defaultReturn;
       }
 
       // Final short i or u after consonant vanishes
@@ -1526,7 +1521,7 @@ export const sindarinRules = {
     info: ['This rule has no attested direct examples, it is mostly concerned with explaining plural formation.'],
     url: 'https://eldamo.org/content/words/word-3257758901.html',
     mechanic: (str, options = {}) => {
-      const result = str.replace(/[yj]i/g, 'ui').replace(/[yj]u/g, 'ui');
+      const result = str.replace(/y[iu]/g, 'ui');
       const morphemes = (result !== str && options.morphemes)
         ? recalcMorphemes(result, options.morphemes, [])
         : (options.morphemes || [str]);
@@ -1550,9 +1545,16 @@ export const sindarinRules = {
       }
     ],
     mechanic: (str, { useUi = false, morphemes } = {}) => {
-      const result = str.replace(/œi/g, useUi ? 'ui' : 'j');
+      const removedIndices = [];
+      const result = str.replace(/œi/g, (_match, offset) => {
+        if (!useUi) {
+          removedIndices.push(offset + 1);
+          return 'y';
+        }
+        return 'ui';
+      });
       const updatedMorphemes = (result !== str && morphemes)
-        ? recalcMorphemes(result, morphemes, [])
+        ? recalcMorphemes(result, morphemes, removedIndices)
         : (morphemes || [str]);
       return { in: str, out: result, morphemes: updatedMorphemes };
     },
@@ -2300,7 +2302,7 @@ export const sindarinRules = {
         const nextSyl = syllableData[syllableIndex + 1].syllable;
         let nextOnset = '';
         for (let k = 0; k < nextSyl.length; k++) {
-          if (nextSyl[k].isVowel(false, false)) {
+          if (nextSyl[k].isVowel(true, false)) {
             nextOnset = nextSyl.slice(0, k);
             break;
           }
@@ -2593,18 +2595,9 @@ export const sindarinRules = {
     pattern: '[-SS{ll|nn|ss}] > [-SS{l|n|s}]',
     description: 'final [ll], [nn], [ss] shortened in polysyllables',
     url: 'https://eldamo.org/content/words/word-1742178057.html',
-    input: [
-      {
-        name: 'yAsVowel',
-        label: 'Y as vowel',
-        type: 'boolean',
-        default: false,
-        description: 'Consider y as a vowel when determining syllables'
-      },
-    ],
-    mechanic: (str, { yAsVowel = false, morphemes } = {}) => {
+    mechanic: (str, { morphemes } = {}) => {
       if (str.endsWith('ll') || str.endsWith('nn') || str.endsWith('ss') || str.endsWith('ſ')) {
-        const analyser = new SyllableAnalyser({ includeY: yAsVowel });
+        const analyser = new SyllableAnalyser();
         const syllableData = analyser.analyse(str);
 
         if (syllableData.length > 1) {
