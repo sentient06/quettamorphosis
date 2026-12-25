@@ -1409,12 +1409,12 @@ describe('Sindarin rules', () => {
 
   it('06000 - [wo] became [o]', () => {
     expect(sindarinRules['586391091'].mechanic('abc').out).toBe('abc');
-    expect(sindarinRules['586391091'].mechanic('gwo-').out).toBe('go-');
-    expect(sindarinRules['586391091'].mechanic('gwolass').out).toBe('golass');
-    expect(sindarinRules['586391091'].mechanic('gwovannen').out).toBe('govannen');
+    expect(sindarinRules['586391091'].mechanic('ƣo-').out).toBe('go-');
+    expect(sindarinRules['586391091'].mechanic('ƣolass').out).toBe('golass');
+    expect(sindarinRules['586391091'].mechanic('ƣovannen').out).toBe('govannen');
 
     // Morphemes:
-    const compound = sindarinRules['586391091'].mechanic('gwovannen', { morphemes: ['gwo', 'vannen'] });
+    const compound = sindarinRules['586391091'].mechanic('ƣovannen', { morphemes: ['ƣo', 'vannen'] });
     expect(compound.out).toEqual('govannen');
     expect(compound.morphemes).toEqual(['go', 'vannen']);
   });

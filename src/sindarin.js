@@ -2534,15 +2534,21 @@ export const sindarinRules = {
     description: '[wo] became [o]',
     url: 'https://eldamo.org/content/words/word-586391091.html',
     mechanic: (str, options = {}) => {
-      const occurrences = findAllOf(['wo'], str);
+      const occurrences = findAllOf(['wo', 'ƣo'], str);
       if (occurrences.length === 0) return { in: str, out: str, morphemes: options.morphemes || [str] };
 
       let result = str;
       const removedIndices = [];
+
       for (let i = occurrences.length - 1; i >= 0; i--) {
-        const { charIndex } = occurrences[i];
-        result = result.substring(0, charIndex) + 'o' + result.substring(charIndex + 2);
-        removedIndices.unshift(charIndex);
+        const { charIndex, matched } = occurrences[i];
+        if (matched === 'ƣo' && charIndex === 0) {
+          result = 'go' + result.substring(2);
+          continue;
+        } else {
+          result = result.substring(0, charIndex) + 'o' + result.substring(charIndex + 2);
+          removedIndices.unshift(charIndex);
+        }
       }
 
       const morphemes = (result !== str && options.morphemes)
