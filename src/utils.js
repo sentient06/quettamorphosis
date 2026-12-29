@@ -766,7 +766,8 @@ export function fromBase36(b36) {
 // =============================================================================
 
 export const SINDARIN_PROFILE = {
-  diphthongs: ['ae', 'ai', 'au', 'aw', 'ei', 'oe', 'ui'],
+  // [yi], [yu] are transitional: they arise from i-intrusion (02500) or vocalised spirants, and become [ui] (04000)
+  diphthongs: ['ae', 'ai', 'au', 'aw', 'ei', 'oe', 'ui', 'yi', 'yu'],
   vowels: ['a', 'á', 'e', 'é', 'i', 'í', 'o', 'ó', 'u', 'ú', 'y'],
   consonants: ['b', 'c', 'k', 'd', 'f', 'g', 'h', 'i', 'l', 'm', 'n', 'p', 'r', 's', 't', 'v', 'w'],
   digraphs: ['ch', 'chw', 'dh', 'hw', 'lh', 'ng', 'nth', 'ph', 'rh', 'th'],

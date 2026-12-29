@@ -506,10 +506,24 @@ describe('Sindarin rules', () => {
     expect(sindarinRules['2399289739'].mechanic('deŋxini').out).toBe('deŋxin'); // [-iCi] > [-iC]
     expect(sindarinRules['2399289739'].mechanic('iri').out).toBe('ir'); // [-iCi] > [-iC]
     expect(sindarinRules['2399289739'].mechanic('beleni').out).toBe('belein'); // [-ĕCi] > [-eiC]
-    expect(sindarinRules['2399289739'].mechanic('θœlyhi').out).toBe('θœlyh'); // [-yCi] > [-yC]
+    expect(sindarinRules['2399289739'].mechanic('θœlyhi').out).toBe('θœlyh'); // [-yCi] > [-yC] in polysyllables
+    expect(sindarinRules['2399289739'].mechanic('gœlyði').out).toBe('gœlyð'); // [-yCi] > [-yC] in polysyllables
     expect(sindarinRules['2399289739'].mechanic('œrœni').out).toBe('œrœin'); // [-œCi] > [-œiC]
     expect(sindarinRules['2399289739'].mechanic('θǭni').out).toBe('θoin'); // [-ǭCi] > [-oiC]
     expect(sindarinRules['2399289739'].mechanic('xerūni').out).toBe('xeruin'); // [-ūCi] > [-uiC]
+
+    // [-yCi] > [-yiC] when the result is a monosyllable:
+    expect(sindarinRules['2399289739'].mechanic('fyvi').out).toBe('fyiv');
+    expect(sindarinRules['2399289739'].mechanic('θyli').out).toBe('θyil');
+    expect(sindarinRules['2399289739'].mechanic('θyni').out).toBe('θyin');
+    expect(sindarinRules['2399289739'].mechanic('dyri').out).toBe('dyir');
+    expect(sindarinRules['2399289739'].mechanic('dyri', { morphemes: ['dyri'] }).morphemes).toEqual(['dyir']);
+    // Consonant clusters resist i-intrusion:
+    expect(sindarinRules['2399289739'].mechanic('dyrni').out).toBe('dyrni');
+    expect(sindarinRules['2399289739'].mechanic('kylli').out).toBe('kylli');
+    // Long [ȳ] and the glide [j] are not short [y]:
+    expect(sindarinRules['2399289739'].mechanic('dȳli').out).toBe('dyl');
+    expect(sindarinRules['2399289739'].mechanic('djri').out).toBe('djri');
 
     // Morphemes:
     // galaðā+rembini = galadhremmin "tree-tangled"
@@ -944,6 +958,10 @@ describe('Sindarin rules', () => {
     expect(sindarinRules['3257758901'].mechanic('abc').out).toBe('abc');
     expect(sindarinRules['3257758901'].mechanic('yux').out).toBe('uix');
     expect(sindarinRules['3257758901'].mechanic('yix').out).toBe('uix'); // Non-existent word
+    expect(sindarinRules['3257758901'].mechanic('fyiv').out).toBe('fuiv');
+    expect(sindarinRules['3257758901'].mechanic('θyil').out).toBe('θuil');
+    expect(sindarinRules['3257758901'].mechanic('θyin').out).toBe('θuin');
+    expect(sindarinRules['3257758901'].mechanic('dyir').out).toBe('duir');
     // Genuine glide [j] is left alone:
     expect(sindarinRules['3257758901'].mechanic('jux').out).toBe('jux');
     expect(sindarinRules['3257758901'].mechanic('jix').out).toBe('jix');
@@ -1594,8 +1612,17 @@ describe('Sindarin rules', () => {
 
   it('06900 - final [w], [v] vanished after [u]', () => {
     expect(sindarinRules['70600889'].mechanic('abc').out).toBe('abc');
-    // [-ov] > [-ou]:
-    expect(sindarinRules['70600889'].mechanic('orov').out).toBe('orou');
+    // [-ov] is kept by default:
+    expect(sindarinRules['70600889'].mechanic('orov').out).toBe('orov');
+    expect(sindarinRules['70600889'].mechanic('gurgov').out).toBe('gurgov');
+    // [-ov] > [-ou] is optional, and never affects other vowel lengths or qualities:
+    expect(sindarinRules['70600889'].mechanic('orov', { vocaliseOv: true }).out).toBe('orou');
+    for (const word of ['fōv', 'kōv', 'kóv', 'kôv', 'nǭv', 'nǫv']) {
+      expect(sindarinRules['70600889'].mechanic(word).out).toBe(word);
+      expect(sindarinRules['70600889'].mechanic(word, { vocaliseOv: true }).out).toBe(word);
+    }
+    // Final [v] is kept after [ui]:
+    expect(sindarinRules['70600889'].mechanic('fuiv').out).toBe('fuiv');
     // [-uv] > [-u]:
     expect(sindarinRules['70600889'].mechanic('arauv').out).toBe('arau');
     expect(sindarinRules['70600889'].mechanic('drūv').out).toBe('drū');
@@ -1605,7 +1632,7 @@ describe('Sindarin rules', () => {
 
     // Morphemes:
     // Non-existent word:
-    const compoundA = sindarinRules['70600889'].mechanic('hiθorov', { morphemes: ['hiθ', 'orov'] });
+    const compoundA = sindarinRules['70600889'].mechanic('hiθorov', { morphemes: ['hiθ', 'orov'], vocaliseOv: true });
     expect(compoundA.out).toEqual('hiθorou');
     expect(compoundA.morphemes).toEqual(['hiθ', 'orou']);
 

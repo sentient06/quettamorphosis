@@ -793,7 +793,10 @@ export const sindarinRules = {
     pattern: '[-VCi] > [-ViC]',
     description: 'final [i] intruded into preceding syllable',
     url: 'https://eldamo.org/content/words/word-2399289739.html',
-    info: ['This rule is important for plural forms.'],
+    info: [
+      'This rule is important for plural forms.',
+      'Short [y] only breaks into [yi] when the resulting word is a monosyllable (dyri > dyir, later duir). Polysyllables keep [y] (gœlyði > gœlyð).',
+    ],
     mechanic: (str, options = {}) => {
       const unmarkedStr = str.removeMarks();
       const vcPattern = breakIntoVowelsAndConsonants(unmarkedStr);
@@ -801,11 +804,18 @@ export const sindarinRules = {
         return { in: str, out: str, morphemes: options.morphemes || [str] };
       }
 
+      // [-yCi] > [-yiC] only affects short [y], in words left with one syllable once the final [i] is gone.
+      // Long [ȳ] (from [iu], [ju]) is a different vowel and has no attested i-intrusion.
+      const yBreaks = str.nth(-3) === 'y'
+        && new SyllableAnalyser({ profile: SINDARIN_PROFILE }).syllabify(str.slice(0, -1)).length === 1;
+
       // Pattern mapping: some add 'i' (net 0 length change), some don't (net -1)
       const patterns = [
         { in: 'i', out: 'i', insertsI: false },  // -1 (final i removed, no insertion)
         { in: 'e', out: 'ei', insertsI: true },  // 0 (final i removed, i inserted)
-        { in: 'y', out: 'y', insertsI: false },  // -1 (final i removed, no insertion)
+        yBreaks
+          ? { in: 'y', out: 'yi', insertsI: true }   // 0 (final i removed, i inserted)
+          : { in: 'y', out: 'y', insertsI: false },  // -1 (final i removed, no insertion)
         { in: 'œ', out: 'œi', insertsI: true },  // 0 (final i removed, i inserted)
         { in: 'o', out: 'oi', insertsI: true },  // 0 (final i removed, i inserted)
         { in: 'u', out: 'ui', insertsI: true },  // 0 (final i removed, i inserted)
@@ -835,7 +845,7 @@ export const sindarinRules = {
       }
       // [-iCi] > [-iC]
       // [-ĕCi] > [-eiC]
-      // [-yCi] > [-yC]
+      // [-yCi] > [-yiC] in monosyllables, [-yC] in polysyllables
       // [-œCi] > [-œiC]
       // [-ǭCi] > [-oiC]
       // [-ūCi] > [-uiC]
@@ -1517,8 +1527,10 @@ export const sindarinRules = {
     orderId: '04000',
     pattern: '[y{iu}] > [ui]',
     description: 'diphthongs [yi], [yu] became [ui]',
-    skip: true,
-    info: ['This rule has no attested direct examples, it is mostly concerned with explaining plural formation.'],
+    info: [
+      'This rule has no attested direct examples, it is mostly concerned with explaining plural formation.',
+      'It completes the later Sindarin plurals of monosyllables with ô (dôr, pl. duir), after i-intrusion (02500).',
+    ],
     url: 'https://eldamo.org/content/words/word-3257758901.html',
     mechanic: (str, options = {}) => {
       const result = str.replace(/y[iu]/g, 'ui');
@@ -2804,9 +2816,22 @@ export const sindarinRules = {
     pattern: '[-u{vw}] > [-u]',
     description: 'final [w], [v] vanished after [u]',
     url: 'https://eldamo.org/content/words/word-70600889.html',
+    info: [
+      'The vocalisation of final [v] after short [o] is speculative: Oromē > Araw supports it, but gurgof contradicts it.',
+    ],
+    input: [
+      {
+        name: 'vocaliseOv',
+        label: 'Vocalise [-ov] to [-ou]',
+        type: 'boolean',
+        default: false,
+        description: 'Also change final [ov] to [ou], for short [o] only (e.g. orov > orou, later Araw)',
+      },
+    ],
     mechanic: (str, options = {}) => {
       const unmarkedStr = str.removeMarks();
-      if (unmarkedStr.nth(-2, 2) === 'ov') {
+      // Compare the marked string: [ō], [ǭ] and other marked vowels are not short [o]
+      if (options.vocaliseOv && str.nth(-2, 2) === 'ov') {
         const result = str.substring(0, str.length - 2) + 'ou';
         const morphemes = (result !== str && options.morphemes)
           ? recalcMorphemes(result, options.morphemes, [])

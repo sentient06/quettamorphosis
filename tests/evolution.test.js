@@ -268,6 +268,56 @@ describe('Word Evolution', () => {
     });
   });
 
+  describe('Plurals of monosyllables with ô, and final [v] after [o]', () => {
+    const sindarinTrace = (word, config) => evolveWord(word, config).tripped
+      .filter(s => s.language === 'sindarin')
+      .map(s => `${s.orderId} ${s.out}`);
+
+    it('pʰobā → fōv (final [v] kept after long [ō])', () => {
+      const result = evolveWord('pʰobā');
+      expect(result.morphemes).toEqual(['fōv']);
+      expect(result.output).toBe('fôf');
+      const optional = evolveWord('pʰobā', { ruleOptions: { 'S 06900': { vocaliseOv: true } } });
+      expect(optional.morphemes).toEqual(['fōv']);
+    });
+
+    it('pʰobī → fuiv, with each change credited to its own rule', () => {
+      const result = evolveWord('pʰobī');
+      expect(result.morphemes).toEqual(['fuiv']);
+      expect(result.output).toBe('fuif');
+      const trace = sindarinTrace('pʰobī');
+      expect(trace.slice(-2)).toEqual(['02500 fyiv', '04000 fuiv']);
+      // The new diphthong is not lengthened:
+      expect(trace.some(s => s.startsWith('02900'))).toBe(false);
+    });
+
+    it('later Sindarin plurals have ui', () => {
+      expect(evolveWord('ndorī').output).toBe('duir');
+      expect(evolveWord('ndolī').output).toBe('duil');
+      expect(evolveWord('tʰonī').output).toBe('thuin');
+      expect(evolveWord('tʰolī').output).toBe('thuil');
+    });
+
+    it('the diphthong survives when the consonant after it vanishes', () => {
+      expect(evolveWord('dogī').output).toBe('dui');
+    });
+
+    it('polysyllables and clusters keep y', () => {
+      expect(evolveWord('ŋgolodī').output).toBe('gelydh');
+      expect(evolveWord('ambunī').output).toBe('emmyn');
+      expect(evolveWord('kuldī').output).toBe('cyll');
+    });
+
+    it('S 04000 can still be disabled', () => {
+      expect(evolveWord('ndorī', { disabledRules: new Set(['S 04000']) }).output).toBe('dyir');
+    });
+
+    it('oromē → oraw only with the optional [-ov] > [-ou]', () => {
+      expect(evolveWord('oromē').output).toBe('orof');
+      expect(evolveWord('oromē', { ruleOptions: { 'S 06900': { vocaliseOv: true } } }).output).toBe('oraw');
+    });
+  });
+
   describe('Rule option overrides', () => {
     it('should apply custom rule options', () => {
       // Test with a rule that has options (like North Sindarin for rule 06500)
@@ -291,15 +341,14 @@ describe('Word Evolution', () => {
       expect(tail).toEqual(['urxi→yrxi', 'yrxi→yrx', 'yrx→yrch']);
     });
 
-    it('durī → dŷr without spurious epenthesis (duri → dyri → dyr → dȳr → dŷr)', () => {
+    it('durī → duir through i-intrusion (duri → dyri → dyir → duir)', () => {
       const result = evolveWord('durī');
-      expect(result.output).toBe('dŷr');
+      expect(result.output).toBe('duir');
       expect(result.tripped.map(s => `${s.in}→${s.out}`)).toEqual([
         'durī→duri',
         'duri→dyri',
-        'dyri→dyr',
-        'dyr→dȳr',
-        'dȳr→dŷr',
+        'dyri→dyir',
+        'dyir→duir',
       ]);
     });
 
@@ -360,7 +409,7 @@ describe('Word Evolution', () => {
       expect(literal.tripped.some(s => s.ruleId === '1532676669')).toBe(false);
     });
 
-    it('optional rules S 04000 and S 04100 work when explicitly enabled', () => {
+    it('rules S 04000 and S 04100 work when explicitly enabled', () => {
       const with04000 = evolveWord('yix', {
         disabledLanguages: new Set(['primitive-elvish', 'ancient-telerin', 'old-sindarin']),
         enabledRules: new Set(['S 04000']),

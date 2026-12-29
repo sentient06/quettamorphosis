@@ -539,6 +539,11 @@ describe('SyllableAnalyser y vs j vowel consistency', () => {
       expect(djri.map(s => s.syllable)).toEqual(['djri']);
       expect(djri.map(s => s.nucleus)).toEqual(['i']);
 
+      // [yi], [yu] are diphthongs, but glide [j] + vowel is not
+      expect(analyser.syllabify('fyiv')).toEqual(['fyiv']);
+      expect(analyser.syllabify('fyvi')).toEqual(['fy', 'vi']);
+      expect(analyser.analyse('dyir')[0].nucleus).toBe('yi');
+      expect(analyser.analyse('jix')[0].nucleus).toBe('i');
       // Composed and decomposed long ȳ make first syllable heavy
       const dyleComposed = analyser.analyse('dȳle');
       expect(dyleComposed.map(s => s.syllable)).toEqual(['dȳ', 'le']);
